@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interaktive Collagen</title>
+<style>
+  :root {
+    --bg: #1a1a1a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    font-family: system-ui, sans-serif;
+    color: #fff;
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Stage = container für beide Collagen, gleiche Größe/Position */
+  .stage {
+    position: relative;
+    width: 90vmin;
+    height: 90vmin;
+    max-width: 700px;
+    max-height: 700px;
+  }
+
+  .collage {
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    transition: opacity 0.5s ease;
+  }
+
+  /* Die zweite Collage ist initial unsichtbar / nicht klickbar */
+  #collage-2 {
+    opacity: 0;
+    pointer-events: none;
+  }
+  #collage-2.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Elemente, die rund um die Mitte angeordnet sind */
+  .element {
+    position: absolute;
+    background-size: cover;
+    background-position: center;
+    border-radius: 8px;
+    cursor: pointer;
+    overflow: hidden;
+    transition: transform 0.3s ease, box-shadow 0.3s ease, z-index 0s;
+    z-index: 2;
+  }
+  .element:hover {
+    transform: scale(1.35);
+    box-shadow: 0 10px 35px rgba(0,0,0,0.7);
+    z-index: 5;
+  }
+
+  /* Text-Overlay über dem Bild */
+  .element .label {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 0.6rem 0.8rem;
+    background: linear-gradient(transparent, rgba(0,0,0,0.85));
+    color: #fff;
+    font-size: 0.95rem;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  .element:hover .label {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Die "Mitte" -> klickt man hier, öffnet sich die untere Collage */
+  /* 3x3 Raster: Mitte ist die zentrale Zelle, die 8 Felder liegen drumherum */
+  .center-trigger {
+    position: absolute;
+    top: 33.333%;
+    left: 33.333%;
+    width: 33.333%;
+    height: 33.333%;
+    border-radius: 8px;
+    cursor: pointer;
+    z-index: 1;
+    overflow: hidden;
+    background-size: cover;
+    background-position: center;
+    transition: transform 0.3s ease;
+  }
+  .center-trigger:hover {
+    transform: scale(1.08);
+    outline: 2px dashed rgba(255,255,255,0.6);
+  }
+  .center-trigger .label {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 0.6rem 0.8rem;
+    background: linear-gradient(transparent, rgba(0,0,0,0.85));
+    color: #fff;
+    font-size: 0.95rem;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  .center-trigger:hover .label {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* 3x3 Raster-Positionen für die 8 Randfelder (alles außer Mitte) */
+  /* Spalten/Zeilen: 0%, 33.333%, 66.666% jeweils 33.333% breit/hoch */
+  .pos-1 { top: 0;        left: 0;        width: 33.333%; height: 33.333%; } /* oben links */
+  .pos-2 { top: 0;        left: 33.333%;  width: 33.333%; height: 33.333%; } /* oben mitte */
+  .pos-3 { top: 0;        left: 66.666%;  width: 33.333%; height: 33.333%; } /* oben rechts */
+  .pos-4 { top: 33.333%;  left: 0;        width: 33.333%; height: 33.333%; } /* mitte links */
+  .pos-5 { top: 33.333%;  left: 66.666%;  width: 33.333%; height: 33.333%; } /* mitte rechts */
+  .pos-6 { top: 66.666%;  left: 0;        width: 33.333%; height: 33.333%; } /* unten links */
+  .pos-7 { top: 66.666%;  left: 33.333%;  width: 33.333%; height: 33.333%; } /* unten mitte */
+  .pos-8 { top: 66.666%;  left: 66.666%;  width: 33.333%; height: 33.333%; } /* unten rechts */
+
+  /* Beispiel-Bilder Collage 1 */
+  /* -> Eigene Bilder: einfach Dateinamen unten anpassen, Bilder liegen im Ordner "bilder/" */
+  #collage-1 .center-trigger { background-color: #444; background-image: url('bilder/collage1-mitte.jpg'); }
+  #collage-1 .pos-1 { background-color:#553; background-image:url('bilder/collage1-1.jpg'); }
+  #collage-1 .pos-2 { background-color:#565; background-image:url('bilder/collage1-2.jpg'); }
+  #collage-1 .pos-3 { background-color:#577; background-image:url('bilder/collage1-3.jpg'); }
+  #collage-1 .pos-4 { background-color:#599; background-image:url('bilder/collage1-4.jpg'); }
+  #collage-1 .pos-5 { background-color:#5bb; background-image:url('bilder/collage1-5.jpg'); }
+  #collage-1 .pos-6 { background-color:#5dd; background-image:url('bilder/collage1-6.jpg'); }
+  #collage-1 .pos-7 { background-color:#5ff; background-image:url('bilder/collage1-7.jpg'); }
+  #collage-1 .pos-8 { background-color:#577; background-image:url('bilder/collage1-8.jpg'); }
+
+  /* Beispiel-Bilder Collage 2 */
+  #collage-2 .center-trigger { background-color: #2a2a4a; background-image: url('bilder/collage2-mitte.jpg'); }
+  #collage-2 .pos-1 { background-color:#3a3a5a; background-image:url('bilder/collage2-1.jpg'); }
+  #collage-2 .pos-2 { background-color:#4a4a6a; background-image:url('bilder/collage2-2.jpg'); }
+  #collage-2 .pos-3 { background-color:#5a5a7a; background-image:url('bilder/collage2-3.jpg'); }
+  #collage-2 .pos-4 { background-color:#6a6a8a; background-image:url('bilder/collage2-4.jpg'); }
+  #collage-2 .pos-5 { background-color:#7a7a9a; background-image:url('bilder/collage2-5.jpg'); }
+  #collage-2 .pos-6 { background-color:#8a8aaa; background-image:url('bilder/collage2-6.jpg'); }
+  #collage-2 .pos-7 { background-color:#9a9aba; background-image:url('bilder/collage2-7.jpg'); }
+  #collage-2 .pos-8 { background-color:#aaaaca; background-image:url('bilder/collage2-8.jpg'); }
+
+  .hint {
+    position: absolute;
+    bottom: -2.5rem;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 0.9rem;
+    color: #aaa;
+    transition: opacity 0.3s ease;
+  }
+
+  /* Zurück-Button */
+  .back-btn {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 10;
+    padding: 0.4rem 0.9rem;
+    background: rgba(0,0,0,0.6);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+  .back-btn:hover {
+    background: rgba(0,0,0,0.8);
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+
+  <!-- Collage 1 (obere/erste Ebene) -->
+  <div class="collage" id="collage-1">
+    <div class="center-trigger" data-target="collage-2">
+      <div class="label">Klick für Ebene 2</div>
+    </div>
+    <div class="element pos-1" onclick="alert('Feld 1')"><div class="label">Titel 1</div></div>
+    <div class="element pos-2" onclick="alert('Feld 2')"><div class="label">Titel 2</div></div>
+    <div class="element pos-3" onclick="alert('Feld 3')"><div class="label">Titel 3</div></div>
+    <div class="element pos-4" onclick="alert('Feld 4')"><div class="label">Titel 4</div></div>
+    <div class="element pos-5" onclick="alert('Feld 5')"><div class="label">Titel 5</div></div>
+    <div class="element pos-6" onclick="alert('Feld 6')"><div class="label">Titel 6</div></div>
+    <div class="element pos-7" onclick="alert('Feld 7')"><div class="label">Titel 7</div></div>
+    <div class="element pos-8" onclick="alert('Feld 8')"><div class="label">Titel 8</div></div>
+  </div>
+
+  <!-- Collage 2 (untere/zweite Ebene, anfangs versteckt) -->
+  <div class="collage" id="collage-2">
+    <button class="back-btn" data-back="collage-1">← zurück</button>
+    <div class="center-trigger" data-target="">
+      <div class="label">Letzte Ebene</div>
+    </div>
+    <div class="element pos-1" onclick="alert('Ebene 2 – Feld 1')"><div class="label">Titel A</div></div>
+    <div class="element pos-2" onclick="alert('Ebene 2 – Feld 2')"><div class="label">Titel B</div></div>
+    <div class="element pos-3" onclick="alert('Ebene 2 – Feld 3')"><div class="label">Titel C</div></div>
+    <div class="element pos-4" onclick="alert('Ebene 2 – Feld 4')"><div class="label">Titel D</div></div>
+    <div class="element pos-5" onclick="alert('Ebene 2 – Feld 5')"><div class="label">Titel E</div></div>
+    <div class="element pos-6" onclick="alert('Ebene 2 – Feld 6')"><div class="label">Titel F</div></div>
+    <div class="element pos-7" onclick="alert('Ebene 2 – Feld 7')"><div class="label">Titel G</div></div>
+    <div class="element pos-8" onclick="alert('Ebene 2 – Feld 8')"><div class="label">Titel H</div></div>
+  </div>
+
+  <div class="hint" id="hint">Klick in die Mitte, um tiefer zu gehen</div>
+
+</div>
+
+<script>
+  // Jeder center-trigger blendet die Collage mit der ID aus data-target ein
+  document.querySelectorAll('.center-trigger').forEach(trigger => {
+    trigger.addEventListener('click', () => {
+      const targetId = trigger.getAttribute('data-target');
+      const target = document.getElementById(targetId);
+      if (target) {
+        target.classList.add('visible');
+        // aktuelle Collage in den Hintergrund / unklickbar machen
+        const current = trigger.closest('.collage');
+        current.style.pointerEvents = 'none';
+        document.getElementById('hint').style.opacity = '0';
+      } else {
+        // Wenn keine weitere Collage existiert
+        document.getElementById('hint').textContent = 'Das ist die letzte Ebene.';
+      }
+    });
+  });
+
+  // Zurück-Buttons: aktuelle Collage verstecken, vorherige wieder aktivieren
+  document.querySelectorAll('.back-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation(); // verhindert, dass der Klick die Collage darunter triggert
+      const targetId = btn.getAttribute('data-back');
+      const target = document.getElementById(targetId);
+      const current = btn.closest('.collage');
+
+      current.classList.remove('visible');
+      if (target) {
+        target.style.pointerEvents = 'auto';
+      }
+      document.getElementById('hint').style.opacity = '1';
+    });
+  });
+</script>
+
+</body>
+</html>
